@@ -258,8 +258,9 @@ function fichesIsActive() {
   return Boolean(panel && panel.classList.contains('active'));
 }
 
-function fichesModeIsSheets() {
-  return fichesMode === 'sheets';
+// Vrai quand les flashcards sont masquées (leurs raccourcis clavier aussi).
+function fichesModeIsOther() {
+  return fichesMode !== 'cards';
 }
 
 function fichesSaveUi() {
@@ -273,7 +274,8 @@ function fichesSaveUi() {
 
 function fichesRestoreUi() {
   try {
-    if (localStorage.getItem(FICHES_MODE_KEY) === 'sheets') fichesMode = 'sheets';
+    const mode = localStorage.getItem(FICHES_MODE_KEY);
+    if (mode === 'sheets' || mode === 'cours') fichesMode = mode;
     const ui = JSON.parse(localStorage.getItem(FICHES_UI_KEY) || 'null');
     if (ui && ['home', 'subject', 'sheet'].includes(ui.view)) {
       fichesUi.view = ui.view;
@@ -293,16 +295,23 @@ function fichesGo(view, patch = {}) {
 }
 
 function fichesSetMode(mode) {
+  coursStopVoice();
   fichesMode = mode;
   fichesSaveUi();
   fichesApplyMode();
   if (mode === 'sheets') fichesRender();
-  else if (typeof renderAnki === 'function') renderAnki(true);
+  else if (mode === 'cours') {
+    // Une modification en cours reste affichée telle quelle.
+    if (!coursDirty) coursRender();
+  } else if (typeof renderAnki === 'function') renderAnki(true);
 }
 
 function fichesApplyMode() {
   const app = document.querySelector('#anki .anki-app');
-  if (app) app.classList.toggle('rev-sheets', fichesMode === 'sheets');
+  if (app) {
+    app.classList.toggle('rev-sheets', fichesMode === 'sheets');
+    app.classList.toggle('rev-cours', fichesMode === 'cours');
+  }
   document.querySelectorAll('#rev-mode .rev-mode__btn').forEach((button) => {
     button.classList.toggle('active', button.dataset.mode === fichesMode);
   });
@@ -683,7 +692,9 @@ function initFiches() {
   if (!switcher) return;
   fichesSheets();
   fichesRestoreUi();
+  initCours();
   [
+    ['cours', '📖 Cours'],
     ['cards', '🧠 Flashcards'],
     ['sheets', '📋 Fiches de révisions']
   ].forEach(([mode, label]) => {
@@ -693,4 +704,5 @@ function initFiches() {
   });
   fichesApplyMode();
   if (fichesMode === 'sheets') fichesRender();
+  else if (fichesMode === 'cours') coursRender();
 }

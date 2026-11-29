@@ -12,6 +12,15 @@ const PATCH_NOTES_SEEN_KEY = 'mydesk-patchnotes-seen';
 // area : app | sync | calendar | anki | sport | news | todo | menu | snake
 const PATCH_NOTES = [
   {
+    date: '2026-11-29',
+    title: 'Comprendre le cours avant les cartes',
+    items: [
+      { area: 'anki', text: 'Révisions : nouvel onglet « 📖 Cours » — des leçons rédigées par matière et chapitre, avec sommaire, encadrés (à savoir, jurisprudence, attention…), lecture « ⚡ Express » (l’essentiel seulement), taille du texte réglable, écoute à voix haute et reprise là où tu en étais.' },
+      { area: 'anki', text: 'Révisions : les nouvelles cartes liées à une leçon restent en attente tant qu’elle n’est pas marquée lue ; la séance du jour indique quoi lire d’abord. Les cartes déjà vues continuent normalement.' },
+      { area: 'anki', text: 'Révisions : tu peux modifier chaque partie d’une leçon dans l’app (boutons de mise en forme et aperçu en direct), créer tes leçons, marquer un passage « ❓ Pas clair » pour le faire réexpliquer, importer et exporter les leçons. Un réimport ne remplace pas tes modifications sans ton accord.' }
+    ]
+  },
+  {
     date: '2026-11-27',
     title: 'Cartes bonus et séance sur mesure',
     items: [

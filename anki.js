@@ -1155,6 +1155,11 @@ function ankiQueue(deckId, session = null) {
   const newOk = session && session.newSel ? ankiSelMatcher(session.newSel) : null;
   const aheadOk = session && session.aheadSel ? ankiSelMatcher(session.aheadSel) : null;
 
+  // Leçon pas encore lue (onglet Cours) : ses nouvelles cartes attendent.
+  // Une session choisie à la main, elle, prend tout.
+  const lessonLock = (!session || session.daily || session.bonus) && typeof coursLockMatcher === 'function' ? coursLockMatcher() : null;
+  let lockedNew = 0;
+
   // Ce qui a déjà été fait aujourd'hui dans ce paquet.
   const cardsById = new Map(data.cards.map((card) => [card.id, card]));
   let newDone = 0;
@@ -1189,7 +1194,8 @@ function ankiQueue(deckId, session = null) {
       const early = ahead || (aheadOk && aheadOk(notes.get(card.noteId)));
       if (card.due < dayEnd || (early && !seenCards.has(card.id))) reviews.push(card);
     } else if (!newOk || newOk(notes.get(card.noteId))) {
-      news.push(card);
+      if (lessonLock && lessonLock(notes.get(card.noteId))) lockedNew += 1;
+      else news.push(card);
     }
   });
   learningNow.sort((a, b) => a.due - b.due);
@@ -1236,6 +1242,7 @@ function ankiQueue(deckId, session = null) {
     news: newQueue.slice(0, newLeft),
     newDone,
     reviewDone,
+    lockedNew,
     newWaiting: Math.max(0, newQueue.length - newLeft),
     counts: {
       new: Math.min(newQueue.length, newLeft),
@@ -1528,7 +1535,7 @@ function ankiStatus(text, type = 'info') {
 
 function ankiIsActive() {
   const panel = document.getElementById('anki');
-  if (typeof fichesModeIsSheets === 'function' && fichesModeIsSheets()) return false;
+  if (typeof fichesModeIsOther === 'function' && fichesModeIsOther()) return false;
   return Boolean(panel && panel.classList.contains('active'));
 }
 
@@ -1536,6 +1543,7 @@ function ankiIsActive() {
 
 function renderAnki(force = false) {
   if (typeof fichesRefresh === 'function') fichesRefresh();
+  if (typeof coursRefresh === 'function') coursRefresh();
   const main = document.getElementById('anki-main');
   if (!main || !appData.anki || typeof FSRS === 'undefined') return;
   // Ne pas effacer un formulaire en cours de saisie (synchro en arrière-plan).
@@ -1885,6 +1893,17 @@ function ankiStartBonus() {
   else ankiGo('done');
 }
 
+// Leçons à lire pour débloquer des cartes, chacune ouvre l'onglet Cours.
+function ankiAppendLessons(card, sel, locked) {
+  const pending = typeof coursPendingFor === 'function' ? coursPendingFor(sel) : [];
+  if (!pending.length) return;
+  const box = ankiEl('div', 'cours-locked');
+  box.appendChild(ankiEl('p', 'cours-locked__title', `📖 À lire d’abord : ${locked} nouvelle(s) carte(s) attendent`));
+  pending.slice(0, 4).forEach((lesson) => box.appendChild(ankiButton('anki-btn anki-btn--ghost', `${lesson.subject} › ${lesson.title}`, () => coursOpen(lesson.id))));
+  if (pending.length > 4) box.appendChild(ankiEl('p', 'anki-hint', `+ ${pending.length - 4} autre(s) leçon(s)`));
+  card.appendChild(box);
+}
+
 // Bouton « bonus » si prêt, sinon une ligne qui dit quand il viendra.
 function ankiAppendBonus(card) {
   const sel = ankiPlanBonusSel();
@@ -1925,8 +1944,10 @@ function ankiDailyProgress() {
   const queue = session ? ankiQueue(null, session) : ankiQueue(null);
   const seen = ankiSeenToday();
   const learningLeft = [...queue.learningNow, ...queue.learningLater].filter((card) => !seen.has(card.id)).length;
-  const left = queue.counts.new + queue.counts.review + learningLeft;
-  return { planned: Boolean(session), seen: seen.size, left, total: seen.size + left, finished: !ankiPickNext(queue, true) };
+  // Cartes du programme en attente d'une leçon : la séance n'est pas finie.
+  const locked = session ? queue.lockedNew : 0;
+  const left = queue.counts.new + queue.counts.review + learningLeft + locked;
+  return { planned: Boolean(session), seen: seen.size, left, total: seen.size + left, finished: !locked && !ankiPickNext(queue, true) };
 }
 
 function ankiStreakDays() {
@@ -2137,7 +2158,8 @@ function ankiRenderPlan() {
     const actions = ankiEl('div', 'anki-actions');
     actions.appendChild(start);
     card.appendChild(actions);
-    if (start.disabled) card.appendChild(ankiEl('p', 'anki-muted', t('anki.planNothing')));
+    if (queue.lockedNew) ankiAppendLessons(card, ankiPlanSession().newSel, queue.lockedNew);
+    else if (start.disabled) card.appendChild(ankiEl('p', 'anki-muted', t('anki.planNothing')));
     ankiAppendBonus(card);
   } else {
     const next = plan.days.map((d) => d.date).sort().find((date) => date > today);
@@ -2514,6 +2536,7 @@ function renderAnkiOverview(main) {
     ankiAppendLearningInfo(card, queue);
   }
   ankiAppendMoreNew(card, deck.id, queue);
+  if (queue.lockedNew) ankiAppendLessons(card, { [deck.id]: [] }, queue.lockedNew);
   if (deck.shuffle) card.appendChild(ankiEl('p', 'anki-muted', t('anki.shuffleOn')));
   actions.append(
     ankiButton('anki-btn anki-btn--ghost', t(deck.shuffle ? 'anki.shuffleAgain' : 'anki.shuffle'), () => {

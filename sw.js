@@ -1,7 +1,7 @@
 /* Service worker : rend l'app installable et utilisable hors ligne.
    Stratégie « réseau d'abord » pour toujours servir la dernière version,
    avec repli sur le cache hors connexion. */
-const CACHE_NAME = 'mydesk-shell-v92';
+const CACHE_NAME = 'mydesk-shell-v93';
 const APP_SHELL = [
   './',
   'index.html',
@@ -35,6 +35,7 @@ const APP_SHELL = [
   'vendor/ts-fsrs.umd.js',
   'anki.js',
   'fiches.js',
+  'cours.js',
   'news.js',
   'tab-order.js',
   'patch-notes.js',
