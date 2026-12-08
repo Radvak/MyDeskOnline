@@ -317,14 +317,14 @@ function initExpress() {
   } catch (error) {
     // stockage indisponible
   }
-  fetch('express-cards.json')
+  fetch('express-cards.json', { cache: 'no-cache' })
     .then((response) => response.json())
     .then((pack) => {
       expressCards = pack;
       if (fichesMode === 'express') expressRender();
     })
     .catch(() => {});
-  fetch('express-pack.json')
+  fetch('express-pack.json', { cache: 'no-cache' })
     .then((response) => response.json())
     .then((pack) => {
       expressPages = pack.pages;
