@@ -42,10 +42,18 @@ function expressRich(parent, tag, className, text) {
 
 // Cartes refaites (express-cards.json) : nouveaux intitulés, quelques ajouts et
 // remise à zéro de la progression, en une fois et annulable.
+// La première installation a déjà remis les cartes à zéro : les mises à jour suivantes ne touchent plus à la progression.
+function expressWasReset() {
+  return (ankiData().expressMarks || []).some((m) => m.id === 'cards:2026-12-08' && m.v === 'ok');
+}
+
 function expressInstallCards() {
   const data = ankiData();
   const pack = expressCards;
-  if (!window.confirm('Installer les cartes refaites et remettre à zéro la progression de TOUTES les flashcards ?')) return;
+  const reset = !expressWasReset();
+  if (!window.confirm(reset
+    ? 'Installer les cartes refaites et remettre à zéro la progression de TOUTES les flashcards ?'
+    : 'Mettre à jour la formulation des cartes (ta progression est conservée) ?')) return;
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   ankiPushUndo('delete', ankiCapture({
     notes: data.notes.map((n) => n.id),
@@ -59,14 +67,16 @@ function expressInstallCards() {
     note.fields = { ...note.fields, front: next[0], back: next[1] || note.fields.back };
     note.updated = now;
   });
-  data.cards.forEach((card) => {
+  if (reset) data.cards.forEach((card) => {
     Object.assign(card, {
       state: ANKI_STATE.NEW, due: card.created, stability: 0, difficulty: 0, elapsed_days: 0,
       scheduled_days: 0, learning_steps: 0, reps: 0, lapses: 0, last_review: null, lastLog: null
     });
   });
-  data.revlog = [];
-  ankiMarkDelete();
+  if (reset) {
+    data.revlog = [];
+    ankiMarkDelete();
+  }
   const deck = data.decks.find((d) => ankiNormalize(d.name) === ankiNormalize(pack.add.deck));
   if (deck) {
     const tag = ankiFindOrCreateTag(deck.id, pack.add.tag);
@@ -85,11 +95,14 @@ function expressCardsBox(main) {
   if (!expressCards || !ankiData().cards.length) return;
   const done = expressMark(`cards:${expressCards.version}`) === 'ok';
   const card = ankiEl('div', 'anki-card');
+  const keep = expressWasReset();
   card.appendChild(ankiEl('h3', 'express-h', '🧠 Flashcards refaites'));
   card.appendChild(ankiEl('p', 'anki-muted', done
-    ? 'Installées : toutes les cartes sont reparties de zéro.'
-    : 'Questions floues réécrites, cartes d’annales de Libertés ajoutées, progression remise à zéro.'));
-  if (!done) card.appendChild(ankiButton('anki-btn anki-btn--big', 'Installer et repartir à zéro', expressInstallCards));
+    ? 'Installées : la dernière formulation est en place.'
+    : keep
+      ? 'Nouvelle passe sur RGO et Société : questions reformulées, progression conservée.'
+      : 'Questions floues réécrites, cartes d’annales de Libertés ajoutées, progression remise à zéro.'));
+  if (!done) card.appendChild(ankiButton('anki-btn anki-btn--big', keep ? 'Mettre à jour les cartes' : 'Installer et repartir à zéro', expressInstallCards));
   main.appendChild(card);
 }
 
