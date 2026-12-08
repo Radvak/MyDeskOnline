@@ -38,6 +38,7 @@ const APP_SHELL = [
   'cours.js',
   'express.js',
   'express-pack.json',
+  'express-cards.json',
   'news.js',
   'tab-order.js',
   'patch-notes.js',

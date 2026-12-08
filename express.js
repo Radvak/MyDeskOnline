@@ -10,6 +10,7 @@ const EXPRESS_UI_KEY = 'mydesk-express-ui';
 
 let expressUi = { page: 'plan', onlyTodo: false, draw: null };
 let expressPages = null;
+let expressCards = null;
 const expressOpened = new Set();
 
 function expressList(key) {
@@ -37,6 +38,59 @@ function expressRich(parent, tag, className, text) {
   fichesInline(el, String(text));
   parent.appendChild(el);
   return el;
+}
+
+// Cartes refaites (express-cards.json) : nouveaux intitulés, quelques ajouts et
+// remise à zéro de la progression, en une fois et annulable.
+function expressInstallCards() {
+  const data = ankiData();
+  const pack = expressCards;
+  if (!window.confirm('Installer les cartes refaites et remettre à zéro la progression de TOUTES les flashcards ?')) return;
+  const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  ankiPushUndo('delete', ankiCapture({
+    notes: data.notes.map((n) => n.id),
+    cards: data.cards.map((c) => c.id),
+    revlog: data.revlog.map((l) => l.id)
+  }));
+  const now = Date.now();
+  data.notes.forEach((note) => {
+    const next = note.type === 'basic' && pack.updates[strip(note.fields.front)];
+    if (!next) return;
+    note.fields = { ...note.fields, front: next[0], back: next[1] || note.fields.back };
+    note.updated = now;
+  });
+  data.cards.forEach((card) => {
+    Object.assign(card, {
+      state: ANKI_STATE.NEW, due: card.created, stability: 0, difficulty: 0, elapsed_days: 0,
+      scheduled_days: 0, learning_steps: 0, reps: 0, lapses: 0, last_review: null, lastLog: null
+    });
+  });
+  data.revlog = [];
+  ankiMarkDelete();
+  const deck = data.decks.find((d) => ankiNormalize(d.name) === ankiNormalize(pack.add.deck));
+  if (deck) {
+    const tag = ankiFindOrCreateTag(deck.id, pack.add.tag);
+    pack.add.cards.forEach(([front, back], i) => {
+      const id = `annale-${i}`;
+      if (data.notes.some((n) => n.id === id)) return;
+      data.notes.push({ id, guid: id, deckId: deck.id, type: 'basic', fields: { front, back }, tags: [pack.add.tag], tagId: tag.id, created: now, updated: now });
+      data.cards.push({ ...ankiNewCard(id, 0, now), id: `${id}-c` });
+    });
+  }
+  saveData();
+  expressSetMark(`cards:${pack.version}`, 'ok');
+}
+
+function expressCardsBox(main) {
+  if (!expressCards || !ankiData().cards.length) return;
+  const done = expressMark(`cards:${expressCards.version}`) === 'ok';
+  const card = ankiEl('div', 'anki-card');
+  card.appendChild(ankiEl('h3', 'express-h', '🧠 Flashcards refaites'));
+  card.appendChild(ankiEl('p', 'anki-muted', done
+    ? 'Installées : toutes les cartes sont reparties de zéro.'
+    : 'Questions floues réécrites, cartes d’annales de Libertés ajoutées, progression remise à zéro.'));
+  if (!done) card.appendChild(ankiButton('anki-btn anki-btn--big', 'Installer et repartir à zéro', expressInstallCards));
+  main.appendChild(card);
 }
 
 // Cases à cocher : planning et programme d'une matière.
@@ -211,6 +265,7 @@ function expressRender() {
     );
   });
   main.appendChild(nav);
+  if (page.id === 'plan') expressCardsBox(main);
   if (page.note) expressRich(main, 'p', 'express-note', page.note);
   (page.tools || []).forEach((tool) => {
     if (!expressTools[tool.type]) return;
@@ -229,6 +284,13 @@ function initExpress() {
   } catch (error) {
     // stockage indisponible
   }
+  fetch('express-cards.json')
+    .then((response) => response.json())
+    .then((pack) => {
+      expressCards = pack;
+      if (fichesMode === 'express') expressRender();
+    })
+    .catch(() => {});
   fetch('express-pack.json')
     .then((response) => response.json())
     .then((pack) => {
