@@ -53,7 +53,7 @@ function expressInstallCards() {
   const reset = !expressWasReset();
   if (!window.confirm(reset
     ? 'Installer les cartes refaites et remettre à zéro la progression de TOUTES les flashcards ?'
-    : 'Mettre à jour la formulation des cartes (ta progression est conservée) ?')) return;
+    : 'Mettre à jour les cartes et mettre les secondaires de côté (ta progression est conservée) ?')) return;
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   ankiPushUndo('delete', ankiCapture({
     notes: data.notes.map((n) => n.id),
@@ -87,8 +87,21 @@ function expressInstallCards() {
       data.cards.push({ ...ankiNewCard(id, 0, now), id: `${id}-c` });
     });
   }
+  expressSetAside(true);
   saveData();
   expressSetMark(`cards:${pack.version}`, 'ok');
+}
+
+// Cartes secondaires : suspendues (jamais supprimées), pour réviser l'essentiel d'abord.
+function expressSetAside(suspended) {
+  const data = ankiData();
+  const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/s+/g, ' ').trim();
+  const fronts = new Set((expressCards.aside || []).map(strip));
+  const notes = new Set(data.notes.filter((n) => fronts.has(strip(n.fields.front))).map((n) => n.id));
+  data.cards.forEach((card) => {
+    if (notes.has(card.noteId)) card.suspended = suspended;
+  });
+  return notes.size;
 }
 
 function expressCardsBox(main) {
@@ -98,11 +111,18 @@ function expressCardsBox(main) {
   const keep = expressWasReset();
   card.appendChild(ankiEl('h3', 'express-h', '🧠 Flashcards refaites'));
   card.appendChild(ankiEl('p', 'anki-muted', done
-    ? 'Installées : la dernière formulation est en place.'
+    ? `Installées : ${(expressCards.aside || []).length} cartes secondaires sont suspendues, l’essentiel reste en révision.`
     : keep
-      ? 'Nouvelle passe sur RGO et Société : questions reformulées, progression conservée.'
+      ? `Questions reformulées et ${(expressCards.aside || []).length} cartes secondaires mises de côté (suspendues, pas supprimées). Progression conservée.`
       : 'Questions floues réécrites, cartes d’annales de Libertés ajoutées, progression remise à zéro.'));
   if (!done) card.appendChild(ankiButton('anki-btn anki-btn--big', keep ? 'Mettre à jour les cartes' : 'Installer et repartir à zéro', expressInstallCards));
+  if (done) {
+    card.appendChild(ankiButton('anki-btn anki-btn--ghost', 'Réactiver les cartes mises de côté', () => {
+      const count = expressSetAside(false);
+      saveData();
+      ankiStatus(t('anki.unsuspendedStatus', { count }), 'success');
+    }));
+  }
   main.appendChild(card);
 }
 
