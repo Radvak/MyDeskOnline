@@ -7579,3 +7579,28 @@ body.sport-guided-open { overflow: hidden; }
 [data-theme="dark"] .cours-box__label,
 [data-theme="dark"] .cours-content .cours-box .fiche-sec strong,
 [data-theme="dark"] .cours-content .cours-box .fiche-sub { color: hsl(var(--b) 85% 78%); }
+
+/* ── Révision express ─────────────────────────────────────── */
+.anki-app.rev-express #anki-nav,
+.anki-app.rev-express #anki-status,
+.anki-app.rev-express #anki-main,
+.anki-app.rev-express #fiches-main,
+.anki-app:not(.rev-express) #express-main { display: none; }
+.express-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.express-h { margin: 0 0 0.6rem; }
+.express-note { margin: 0; padding: 0.8rem 1rem; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 8px; }
+.express-step { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.35rem 0; cursor: pointer; }
+.express-step__time { flex: 0 0 auto; min-width: 5.5rem; }
+.express-step input:checked ~ span { opacity: 0.55; text-decoration: line-through; }
+.express-q { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin-top: 0.6rem; }
+.express-q summary { cursor: pointer; font-weight: 600; }
+.express-q--ok { border-left: 5px solid #22a559; }
+.express-q--ko { border-left: 5px solid #e08a00; }
+.express-q li, .express-list li { margin: 0.35rem 0; line-height: 1.5; }
+.express-tag { display: inline-block; margin-right: 0.5rem; padding: 0 0.45rem; border-radius: 99px; border: 1px solid var(--accent); font-size: 0.75rem; }
+.express-scroll { overflow-x: auto; margin-top: 0.6rem; }
+.express-table { border-collapse: collapse; font-size: 0.9rem; }
+.express-table th, .express-table td { border: 1px solid var(--border); padding: 0.5rem; vertical-align: top; text-align: left; min-width: 150px; }
+.express-table td { cursor: pointer; }
+.express-table td.express-hidden { color: transparent; background: var(--border); user-select: none; }
+.express-table td.express-hidden * { color: transparent; }

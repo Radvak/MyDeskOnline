@@ -12,6 +12,13 @@ const PATCH_NOTES_SEEN_KEY = 'mydesk-patchnotes-seen';
 // area : app | sync | calendar | anki | sport | news | todo | menu | snake
 const PATCH_NOTES = [
   {
+    date: '2026-12-08',
+    title: 'Révision express',
+    items: [
+      { area: 'anki', text: 'Révisions : nouvel onglet « ⚡ Révision express » — le planning, puis par matière des questions avec sujet blanc, des tableaux à trous, des accroches, les leçons en lecture express et les cartes.' }
+    ]
+  },
+  {
     date: '2026-11-29',
     title: 'Comprendre le cours avant les cartes',
     items: [

@@ -275,7 +275,7 @@ function fichesSaveUi() {
 function fichesRestoreUi() {
   try {
     const mode = localStorage.getItem(FICHES_MODE_KEY);
-    if (mode === 'sheets' || mode === 'cours') fichesMode = mode;
+    if (mode === 'sheets' || mode === 'cours' || mode === 'express') fichesMode = mode;
     const ui = JSON.parse(localStorage.getItem(FICHES_UI_KEY) || 'null');
     if (ui && ['home', 'subject', 'sheet'].includes(ui.view)) {
       fichesUi.view = ui.view;
@@ -299,7 +299,8 @@ function fichesSetMode(mode) {
   fichesMode = mode;
   fichesSaveUi();
   fichesApplyMode();
-  if (mode === 'sheets') fichesRender();
+  if (mode === 'express') expressRender();
+  else if (mode === 'sheets') fichesRender();
   else if (mode === 'cours') {
     // Une modification en cours reste affichée telle quelle.
     if (!coursDirty) coursRender();
@@ -311,6 +312,7 @@ function fichesApplyMode() {
   if (app) {
     app.classList.toggle('rev-sheets', fichesMode === 'sheets');
     app.classList.toggle('rev-cours', fichesMode === 'cours');
+    app.classList.toggle('rev-express', fichesMode === 'express');
   }
   document.querySelectorAll('#rev-mode .rev-mode__btn').forEach((button) => {
     button.classList.toggle('active', button.dataset.mode === fichesMode);
@@ -693,7 +695,9 @@ function initFiches() {
   fichesSheets();
   fichesRestoreUi();
   initCours();
+  initExpress();
   [
+    ['express', '⚡ Révision express'],
     ['cours', '📖 Cours'],
     ['cards', '🧠 Flashcards'],
     ['sheets', '📋 Fiches de révisions']
@@ -703,6 +707,7 @@ function initFiches() {
     switcher.appendChild(button);
   });
   fichesApplyMode();
-  if (fichesMode === 'sheets') fichesRender();
+  if (fichesMode === 'express') expressRender();
+  else if (fichesMode === 'sheets') fichesRender();
   else if (fichesMode === 'cours') coursRender();
 }
